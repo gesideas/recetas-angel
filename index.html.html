@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creador de Recetas — Plan Nutricional Ángel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f7f5;
+    --bg3: #f0efe8;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #a0a09b;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .wrapper {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    padding: 2rem;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 20px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--bg2);
+    color: var(--text);
+    border-color: rgba(0,0,0,0.35);
+  }
+  .section { margin-bottom: 1.5rem; }
+  .section-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .section-divider { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+  .tentempie-box {
+    background: #f4f3fe;
+    border-radius: var(--radius-lg);
+    border: 0.5px solid #afa9ec;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .tentempie-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #3c3489;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tentempie-note {
+    font-size: 12px;
+    color: #534ab7;
+    margin-top: 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: #eeedfe;
+    border: 0.5px solid #afa9ec;
+  }
+  .items-grid { display: flex; flex-direction: column; gap: 6px; }
+  .item-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+  .item-row.sel-hc { border-color: #85b7eb; background: #e6f1fb; }
+  .item-row.sel-p  { border-color: #f0997b; background: #faece7; }
+  .item-row.sel-g  { border-color: #97c459; background: #eaf3de; }
+  .item-row.sel-snack { border-color: #afa9ec; background: #eeedfe; }
+  .item-check { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; accent-color: #378add; }
+  .item-label { flex: 1; font-size: 13px; color: var(--text); cursor: pointer; min-width: 140px; }
+  .item-note  { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .qty-input {
+    width: 52px; padding: 3px 6px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    font-size: 13px; text-align: center;
+    background: var(--bg); color: var(--text);
+  }
+  .qty-input:disabled { opacity: 0.35; }
+  .ration-chip {
+    font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 10px;
+    white-space: nowrap; min-width: 28px; text-align: center;
+  }
+  .chip-hc    { background: #e6f1fb; color: #185fa5; }
+  .chip-p     { background: #faece7; color: #993c1d; }
+  .chip-g     { background: #eaf3de; color: #3b6d11; }
+  .chip-snack { background: #eeedfe; color: #534ab7; }
+  .hc-color   { color: #185fa5; }
+  .p-color    { color: #993c1d; }
+  .g-color    { color: #3b6d11; }
+  .recipe-area {
+    background: var(--bg2);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-top: 1rem;
+  }
+  .recipe-header {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 1rem;
+  }
+  .ration-badge { font-size: 12px; padding: 3px 10px; border-radius: 12px; font-weight: 500; }
+  .badge-ok   { background: #eaf3de; color: #3b6d11; }
+  .badge-warn { background: #faeeda; color: #854f0b; }
+  .badge-over { background: #fcebeb; color: #a32d2d; }
+  .counter-row { display: flex; gap: 10px; margin-bottom: 1rem; }
+  .counter {
+    flex: 1; padding: 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    background: var(--bg); text-align: center;
+  }
+  .counter-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .counter-val   { font-size: 20px; font-weight: 500; }
+  .selected-item {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .selected-item:last-child { border-bottom: none; }
+  .remove-btn { font-size: 18px; cursor: pointer; color: var(--text3); padding: 0 4px; line-height: 1; }
+  .remove-btn:hover { color: #a32d2d; }
+  .empty-msg { color: var(--text3); font-size: 14px; font-style: italic; text-align: center; padding: 1rem 0; }
+  .action-row { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 18px; border-radius: var(--radius);
+    font-size: 14px; cursor: pointer;
+    border: 0.5px solid var(--border2);
+    background: var(--bg); color: var(--text);
+    transition: background 0.12s;
+  }
+  .btn:hover { background: var(--bg2); }
+  .btn-primary { background: var(--bg2); font-weight: 500; }
+  .recipe-name-input {
+    width: 100%; padding: 8px 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    font-size: 14px; margin-bottom: 1rem;
+    background: var(--bg); color: var(--text);
+  }
+  .saved-card {
+    background: var(--bg); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px;
+  }
+  .saved-card-header {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;
+  }
+  .saved-card-name { font-weight: 500; font-size: 15px; }
+  .meal-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--bg2); color: var(--text2); }
+  .saved-card-items { font-size: 13px; color: var(--text2); line-height: 1.8; }
+  .del-btn { font-size: 13px; color: var(--text3); cursor: pointer; }
+  .del-btn:hover { color: #a32d2d; }
+  .no-saved { color: var(--text3); font-size: 14px; font-style: italic; text-align: center; padding: 2rem 0; }
+  .meal-select {
+    padding: 7px 12px; border-radius: var(--radius);
+    border: 0.5px solid var(--border2); font-size: 14px;
+    background: var(--bg); color: var(--text);
+  }
+  @media (max-width: 520px) {
+    .wrapper { padding: 1rem; }
+    .item-note { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h1>Creador de Recetas</h1>
+  <p class="subtitle">Plan nutricional · Ángel Rubio García · Abril 2026</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('crear')">Crear receta</button>
+    <button class="tab" onclick="switchTab('guardadas')">Mis recetas guardadas</button>
+  </div>
+
+  <!-- TAB CREAR -->
+  <div id="tab-crear">
+    <div style="display:flex; gap:10px; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap;">
+      <span style="font-size:14px; color:#6b6b67;">Comida:</span>
+      <select class="meal-select" id="meal-select">
+        <option value="desayuno" data-r="4">Desayuno (4 raciones)</option>
+        <option value="almuerzo" data-r="1">Almuerzo / tentempié (1 ración)</option>
+        <option value="comida" data-r="4">Comida (4 raciones)</option>
+        <option value="merienda" data-r="2">Merienda (2 raciones)</option>
+        <option value="cena" data-r="3">Cena (3 raciones)</option>
+      </select>
+      <span id="ration-info" style="font-size:13px; color:#6b6b67;">Objetivo: 4HC + 4P + 4G</span>
+    </div>
+
+    <div class="tentempie-box">
+      <div class="tentempie-title">⚡ Tentempiés rápidos — 1 unidad = 1 ración completa (1HC + 1P + 1G)</div>
+      <div class="items-grid" id="snack-items"></div>
+      <div class="tentempie-note">Estos productos ya incluyen HC + P + G en cada unidad. Al añadirlos suman las 3 categorías a la vez automáticamente.</div>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="section">
+      <div class="section-title hc-color">HC — hidratos de carbono</div>
+      <div class="items-grid" id="hc-items"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title p-color">P — proteína</div>
+      <div class="items-grid" id="p-items"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title g-color">G — grasa</div>
+      <div class="items-grid" id="g-items"></div>
+    </div>
+
+    <div class="recipe-area">
+      <div class="recipe-header">
+        <span style="font-size:16px; font-weight:500;">Tu receta</span>
+        <span id="status-badge" class="ration-badge badge-warn">0 / 4 raciones</span>
+      </div>
+      <div class="counter-row">
+        <div class="counter"><div class="counter-label">HC</div><div class="counter-val hc-color" id="cnt-hc">0</div></div>
+        <div class="counter"><div class="counter-label">P</div><div class="counter-val p-color" id="cnt-p">0</div></div>
+        <div class="counter"><div class="counter-label">G</div><div class="counter-val g-color" id="cnt-g">0</div></div>
+      </div>
+      <div id="selected-list"><div class="empty-msg">Selecciona ingredientes arriba</div></div>
+      <input class="recipe-name-input" id="recipe-name" placeholder="Nombre de la receta (ej: Tostada de salmón con aguacate)"/>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="saveRecipe()">Guardar receta</button>
+        <button class="btn" onclick="clearRecipe()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB GUARDADAS -->
+  <div id="tab-guardadas" style="display:none;">
+    <div id="saved-list-container"></div>
+  </div>
+</div>
+
+<script>
+const SNACKS = [
+  {name:"Barrita Enerzona 40-30-30 (1 bloque)", unit:"uds",       note:"1 ud = 1HC+1P+1G · farmacia"},
+  {name:"Galletas Enerzona 40-30-30",           unit:"grupos de 4",note:"4 galletas = 1HC+1P+1G · farmacia"},
+  {name:"Tostada / biscote Santiveri",          unit:"grupos de 2",note:"2 biscotes ≈ 1HC · combinar con P y G"},
+];
+const HC = [
+  {name:"Acelgas",                              unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Alcachofa",                            unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Avena en copos",                       unit:"cdas",      note:"50g coc / 20g crudo = 2 cdas"},
+  {name:"Berenjena",                            unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Brócoli / coliflor / berza",           unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Borraja",                              unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Calabacín",                            unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Calabaza",                             unit:"taza",      note:"250g = 1 taza"},
+  {name:"Cardo",                                unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Arroz integral / quinoa / pasta integral",unit:"g crudo",note:"20g crudo = 50g coc = 1HC"},
+  {name:"Puré de verduras",                     unit:"cazos",     note:"2 cazos = 1HC"},
+  {name:"Cebolla pochada",                      unit:"taza",      note:"100g = 1 taza"},
+  {name:"Champiñón / setas",                    unit:"taza",      note:"150g = 1 taza"},
+  {name:"Espárrago",                            unit:"taza",      note:"150g = 1 taza"},
+  {name:"Fruta (100g)",                         unit:"piezas",    note:"manzana, naranja, kiwi, fresas…"},
+  {name:"Fruta porción (50g)",                  unit:"porciones", note:"plátano, uva, mango"},
+  {name:"Guisantes",                            unit:"½ tazas",   note:"100g = ½ taza"},
+  {name:"Judía verde",                          unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Legumbre cocida",                      unit:"½ cazos",   note:"75g coc / 25g crudo"},
+  {name:"Menestra de verdura",                  unit:"tazas",     note:"250g = 2 tazas"},
+  {name:"Pan artesano / integral",              unit:"rebanadas", note:"20g por rebanada = 1HC"},
+  {name:"Pan centeno / espelta / sarraceno",    unit:"rebanadas", note:"20g por rebanada = 1HC"},
+  {name:"Patata cocida",                        unit:"½ tazas",   note:"50g = ½ taza"},
+  {name:"Pimiento rojo/verde",                  unit:"taza",      note:"100g = 1 taza"},
+  {name:"Tomate ensalada",                      unit:"tazas",     note:"200g = 2 tazas"},
+  {name:"Tomate salsa casera",                  unit:"½ tazas",   note:"100ml = ½ taza"},
+  {name:"Zanahoria",                            unit:"taza",      note:"100g = 1 taza"},
+  {name:"Leche semidesnatada",                  unit:"vasos",     note:"150ml = 1HC (resta 1P)"},
+  {name:"Yogur desnatado",                      unit:"uds",       note:"125ml = 1HC (resta 1P)"},
+  {name:"Copos maíz / arroz inflado sin azúcar",unit:"g",         note:"30g = 2HC"},
+];
+const P = [
+  {name:"Pollo / pavo / conejo",                unit:"g",         note:"40g = 1P"},
+  {name:"Pescado blanco o azul",                unit:"g",         note:"45g = 1P"},
+  {name:"Ternera (filete / entrecot)",          unit:"g",         note:"30g = 1P"},
+  {name:"Marisco / pulpo",                      unit:"g",         note:"50g = 1P"},
+  {name:"Bonito / atún / sardinas / anchoas",   unit:"g",         note:"30g = 1P"},
+  {name:"Salmón ahumado / bacalao / surimi",    unit:"g",         note:"20g = 1P"},
+  {name:"Huevo",                                unit:"uds",       note:"1 huevo = 1P"},
+  {name:"Jamón / pavo / pollo cocido",          unit:"g",         note:"20g = 1P"},
+  {name:"Queso bajo en grasa (≤15%)",           unit:"g",         note:"20g = 1P"},
+  {name:"Queso fresco de cabra",                unit:"g",         note:"30g ≈ 1P"},
+];
+const G = [
+  {name:"Aceite de oliva / vegetal",            unit:"cdtas",     note:"1 cdta = 1G"},
+  {name:"Aceitunas",                            unit:"uds",       note:"3 uds = 1G"},
+  {name:"Aguacate",                             unit:"cdas",      note:"1 cda = 1G"},
+  {name:"Almendras / avellanas",                unit:"uds",       note:"3 uds = 1G"},
+  {name:"Nueces",                               unit:"uds",       note:"1 nuez = 1G"},
+  {name:"Pistachos",                            unit:"uds",       note:"6 uds = 1G"},
+  {name:"Nueces de macadamia",                  unit:"uds",       note:"2 uds = 1G"},
+  {name:"Anacardos",                            unit:"uds",       note:"4 uds = 1G"},
+  {name:"Mahonesa",                             unit:"cdas",      note:"1 cda = 1G"},
+];
+
+let selected = [];
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem('recetas_angel_blog') || '[]'); } catch(e){}
+
+function getTarget() {
+  const sel = document.getElementById('meal-select');
+  return parseInt(sel.options[sel.selectedIndex].dataset.r);
+}
+function buildKey(type, i) { return type + '_' + i; }
+
+function renderSection(arr, elId, type) {
+  const el = document.getElementById(elId);
+  el.innerHTML = arr.map((item, i) => {
+    const key = buildKey(type, i);
+    const found = selected.find(s => s.key === key);
+    const qty = found ? found.qty : 1;
+    const selClass = found ? 'sel-' + type : '';
+    const chipClass = type === 'snack' ? 'chip-snack' : 'chip-' + type;
+    return `<div class="item-row ${selClass}" id="row-${key}">
+      <input type="checkbox" class="item-check" ${found ? 'checked' : ''} onchange="toggleItem('${type}',${i})">
+      <span class="item-label" onclick="toggleItem('${type}',${i})">${item.name}</span>
+      <span class="item-note">${item.note}</span>
+      <input type="number" class="qty-input" min="1" max="20" value="${qty}" ${!found ? 'disabled' : ''}
+        onchange="updateQty('${key}',this.value)" oninput="updateQty('${key}',this.value)">
+      <span class="ration-chip ${chipClass}" id="chip-${key}">${qty}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderSection(SNACKS, 'snack-items', 'snack');
+  renderSection(HC,     'hc-items',    'hc');
+  renderSection(P,      'p-items',     'p');
+  renderSection(G,      'g-items',     'g');
+}
+
+function toggleItem(type, i) {
+  const key = buildKey(type, i);
+  const arr = type==='snack'?SNACKS:type==='hc'?HC:type==='p'?P:G;
+  const idx = selected.findIndex(s => s.key === key);
+  if (idx >= 0) selected.splice(idx, 1);
+  else selected.push({ key, type, name: arr[i].name, qty: 1, unit: arr[i].unit });
+  renderAll();
+  renderRecipe();
+}
+
+function updateQty(key, val) {
+  const n = Math.max(1, Math.min(20, parseInt(val)||1));
+  const item = selected.find(s => s.key === key);
+  if (item) { item.qty = n; const c = document.getElementById('chip-'+key); if(c) c.textContent=n; renderRecipe(); }
+}
+
+function renderRecipe() {
+  const target = getTarget();
+  let hc=0, p=0, g=0;
+  selected.forEach(s => {
+    if (s.type==='snack') { hc+=s.qty; p+=s.qty; g+=s.qty; }
+    else if (s.type==='hc') hc+=s.qty;
+    else if (s.type==='p')  p+=s.qty;
+    else if (s.type==='g')  g+=s.qty;
+  });
+  document.getElementById('cnt-hc').textContent = hc;
+  document.getElementById('cnt-p').textContent  = p;
+  document.getElementById('cnt-g').textContent  = g;
+  const badge = document.getElementById('status-badge');
+  if (hc===target && p===target && g===target) {
+    badge.className='ration-badge badge-ok'; badge.textContent=target+'/'+target+' raciones ✓';
+  } else if (hc>target||p>target||g>target) {
+    badge.className='ration-badge badge-over'; badge.textContent='Excede el objetivo';
+  } else {
+    badge.className='ration-badge badge-warn'; badge.textContent=Math.min(hc,p,g)+'/'+target+' raciones';
+  }
+  const list = document.getElementById('selected-list');
+  if (!selected.length) { list.innerHTML='<div class="empty-msg">Selecciona ingredientes arriba</div>'; return; }
+  const cmap={snack:'#534ab7',hc:'#185fa5',p:'#993c1d',g:'#3b6d11'};
+  const lmap={snack:'Tentempié',hc:'HC',p:'P',g:'G'};
+  const order=[...selected.filter(s=>s.type==='snack'),...selected.filter(s=>s.type==='hc'),...selected.filter(s=>s.type==='p'),...selected.filter(s=>s.type==='g')];
+  list.innerHTML = order.map(s=>`<div class="selected-item">
+    <span>
+      <span style="font-size:11px;font-weight:500;color:${cmap[s.type]};margin-right:6px;">${lmap[s.type]}</span>
+      ${s.name} <span style="color:#a0a09b;font-size:12px;">· ${s.qty} ${s.unit}</span>
+    </span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:12px;font-weight:500;color:${cmap[s.type]};">${s.type==='snack'?s.qty+'HC+'+s.qty+'P+'+s.qty+'G':s.qty+'R'}</span>
+      <span class="remove-btn" onclick="removeItem('${s.key}')">×</span>
+    </div>
+  </div>`).join('');
+}
+
+function removeItem(key) { selected=selected.filter(s=>s.key!==key); renderAll(); renderRecipe(); }
+
+function clearRecipe() {
+  selected=[];
+  document.getElementById('recipe-name').value='';
+  renderAll(); renderRecipe();
+}
+
+function saveRecipe() {
+  const name=document.getElementById('recipe-name').value.trim();
+  if (!name) { alert('Ponle un nombre a la receta'); return; }
+  if (!selected.length) { alert('Añade ingredientes primero'); return; }
+  const meal=document.getElementById('meal-select').value;
+  const target=getTarget();
+  saved.unshift({id:Date.now(),name,meal,target,items:[...selected]});
+  try { localStorage.setItem('recetas_angel_blog',JSON.stringify(saved)); } catch(e){}
+  clearRecipe(); switchTab('guardadas');
+}
+
+function renderSaved() {
+  const c=document.getElementById('saved-list-container');
+  if (!saved.length) { c.innerHTML='<div class="no-saved">No tienes recetas guardadas todavía</div>'; return; }
+  const ml={desayuno:'Desayuno',almuerzo:'Almuerzo',comida:'Comida',merienda:'Merienda',cena:'Cena'};
+  const cmap={snack:'#534ab7',hc:'#185fa5',p:'#993c1d',g:'#3b6d11'};
+  const lmap={snack:'Tentempié',hc:'HC',p:'P',g:'G'};
+  c.innerHTML=saved.map(r=>{
+    let hc=0,p=0,g=0;
+    r.items.forEach(i=>{ if(i.type==='snack'){hc+=i.qty;p+=i.qty;g+=i.qty;}else if(i.type==='hc')hc+=i.qty;else if(i.type==='p')p+=i.qty;else g+=i.qty; });
+    const lines=r.items.map(i=>`<span style="color:${cmap[i.type]};font-weight:500;">${lmap[i.type]}</span> ${i.name} · <b>${i.qty} ${i.unit}</b>`).join('<br>');
+    return `<div class="saved-card">
+      <div class="saved-card-header">
+        <span class="saved-card-name">${r.name}</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="meal-badge">${ml[r.meal]} · ${r.target}R</span>
+          <span style="font-size:12px;color:#185fa5;">${hc}HC</span>
+          <span style="font-size:12px;color:#993c1d;">${p}P</span>
+          <span style="font-size:12px;color:#3b6d11;">${g}G</span>
+          <span class="del-btn" onclick="deleteRecipe(${r.id})">Eliminar</span>
+        </div>
+      </div>
+      <div class="saved-card-items">${lines}</div>
+    </div>`;
+  }).join('');
+}
+
+function deleteRecipe(id) {
+  saved=saved.filter(r=>r.id!==id);
+  try { localStorage.setItem('recetas_angel_blog',JSON.stringify(saved)); } catch(e){}
+  renderSaved();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(tab==='crear'&&i===0)||(tab==='guardadas'&&i===1)));
+  document.getElementById('tab-crear').style.display=tab==='crear'?'':'none';
+  document.getElementById('tab-guardadas').style.display=tab==='guardadas'?'':'none';
+  if (tab==='guardadas') renderSaved();
+}
+
+document.getElementById('meal-select').addEventListener('change',()=>{
+  const t=getTarget();
+  document.getElementById('ration-info').textContent='Objetivo: '+t+'HC + '+t+'P + '+t+'G';
+  renderRecipe();
+});
+
+renderAll();
+renderRecipe();
+</script>
+</body>
+</html>
